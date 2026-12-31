@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="EgoDev" />
+  <title>YinYang Hub — Personal App Launcher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #f5f5f5;
+      --bg-card: #ffffff;
+      --fg: #0a0a0a;
+      --fg-muted: #6b6b6b;
+      --border: #e5e5e5;
+      --border-strong: #0a0a0a;
+      --accent: #0a0a0a;
+      --accent-fg: #ffffff;
+      --hover: #f0f0f0;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+      --transition-speed: 0.35s;
+    }
+
+    html.yin {
+      --bg: #080808;
+      --bg-subtle: #141414;
+      --bg-card: #111111;
+      --fg: #fafafa;
+      --fg-muted: #9a9a9a;
+      --border: #262626;
+      --border-strong: #fafafa;
+      --accent: #fafafa;
+      --accent-fg: #080808;
+      --hover: #1c1c1c;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+      min-height: 100vh;
+    }
+
+    .yy-surface {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      transition: background-color var(--transition-speed) ease,
+                  border-color 0.2s ease,
+                  transform 0.2s ease,
+                  box-shadow 0.2s ease;
+    }
+
+    .yy-surface:hover {
+      border-color: var(--fg-muted);
+      box-shadow: var(--shadow);
+    }
+
+    /* Dynamic cursor/touch-reactive colored shadow strictly on app boxes */
+    .app-card {
+      --shadow-x: 0px;
+      --shadow-y: 0px;
+      --shadow-blur: 20px;
+      --shadow-color: rgba(0, 0, 0, 0);
+      will-change: box-shadow, transform;
+      transition: background-color var(--transition-speed) ease,
+                  border-color 0.2s ease,
+                  transform 0.16s ease,
+                  box-shadow 0.22s ease;
+    }
+
+    .app-card.shadow-active {
+      box-shadow: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-color);
+      transition: background-color var(--transition-speed) ease,
+                  border-color 0.2s ease,
+                  transform 0.08s ease,
+                  box-shadow 0.06s linear;
+    }
+
+    .app-card.shadow-active:hover {
+      box-shadow: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-color);
+    }
+
+    .app-card.shadow-pressing {
+      transform: scale(0.97);
+      --shadow-blur: 10px;
+      box-shadow: var(--shadow-x) var(--shadow-y) var(--shadow-blur) var(--shadow-color);
+    }
+
+    .yy-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      transition: background-color var(--transition-speed) ease, border-color var(--transition-speed) ease;
+    }
+
+    .yy-btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      border: 1px solid var(--accent);
+      transition: opacity 0.2s ease, transform 0.15s ease, background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+    }
+
+    .yy-btn-primary:hover {
+      opacity: 0.88;
+    }
+
+    .yy-btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .yy-btn-ghost {
+      background-color: transparent;
+      color: var(--fg);
+      border: 1px solid var(--border);
+      transition: background-color 0.2s ease, border-color 0.2s ease, color var(--transition-speed) ease;
+    }
+
+    .yy-btn-ghost:hover {
+      background-color: var(--hover);
+      border-color: var(--fg-muted);
+    }
+
+    .yy-chip {
+      background-color: transparent;
+      color: var(--fg-muted);
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+    }
+
+    .yy-chip:hover {
+      color: var(--fg);
+      border-color: var(--fg-muted);
+    }
+
+    .yy-chip.active {
+      background-color: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+    }
+
+    /* Yin-Yang toggle spin */
+    .yinyang-svg {
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    html.yin .yinyang-svg {
+      transform: rotate(180deg);
+    }
+
+    /* Subtle monochrome favicon treatment */
+    .favicon-mono {
+      filter: grayscale(100%) contrast(1.1);
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .app-card:hover .favicon-mono {
+      filter: grayscale(0%) contrast(1);
+    }
+
+    /* Drag states */
+    .app-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+      border-style: dashed;
+      border-color: var(--fg);
+    }
+
+    .app-card.drag-over {
+      border-color: var(--fg);
+      border-width: 1.5px;
+      background-color: var(--hover);
+    }
+
+    /* Hide scrollbar for category row on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Modal animation */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-backdrop {
+      animation: fadeIn 0.2s ease forwards;
+    }
+    .modal-panel {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Toast */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-anim {
+      animation: toastIn 0.25s ease forwards;
+    }
+
+    /* Muted text helper */
+    .text-muted {
+      color: var(--fg-muted);
+    }
+    .border-theme {
+      border-color: var(--border);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-neutral-500/30">
+
+  <!-- Main Wrapper -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-3.5">
+        <!-- Prominent Yin-Yang Polarity Toggle -->
+        <button
+          id="themeToggle"
+          type="button"
+          title="Switch Yin / Yang polarity"
+          aria-label="Toggle Light and Dark Polarity"
+          class="group relative flex items-center justify-center w-11 h-11 rounded-full border border-theme hover:scale-105 active:scale-95 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-neutral-500"
+          style="background-color: var(--bg-card);"
+        >
+          <svg class="yinyang-svg w-8 h-8" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="50" cy="50" r="48" fill="#ffffff" stroke="#0a0a0a" stroke-width="4" />
+            <path d="M50 2 A48 48 0 0 1 50 98 A24 24 0 0 1 50 50 A24 24 0 0 0 50 2 Z" fill="#0a0a0a" />
+            <circle cx="50" cy="26" r="7" fill="#0a0a0a" />
+            <circle cx="50" cy="74" r="7" fill="#ffffff" />
+          </svg>
+        </button>
+
+        <div>
+          <h1 class="text-xl sm:text-2xl font-semibold tracking-tight leading-none">
+            YinYang Hub
+          </h1>
+          <p id="polarityLabel" class="text-xs text-muted mt-1 tracking-wide uppercase">
+            Yang Mode · Light
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="openAddModalBtn"
+          type="button"
+          class="yy-btn-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-medium cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span class="hidden sm:inline">Add App</span>
+          <span class="sm:hidden">Add</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search Bar -->
+    <section class="mb-6">
+      <form id="searchForm" class="relative">
+        <svg class="w-4 h-4 text-muted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Search your apps or type a URL and press Enter..."
+          class="yy-subtle w-full pl-11 pr-20 py-3.5 rounded-2xl text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500"
+          style="color: var(--fg);"
+        />
+        <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+          <button
+            id="clearSearchBtn"
+            type="button"
+            class="hidden px-2 py-1 text-xs text-muted hover:opacity-80 rounded-lg cursor-pointer"
+            aria-label="Clear search"
+          >
+            Clear
+          </button>
+          <kbd class="hidden sm:inline-block px-2 py-0.5 text-[11px] text-muted border border-theme rounded-md">
+            /
+          </kbd>
+        </div>
+      </form>
+      <p id="urlJumpHint" class="hidden text-xs text-muted mt-2 pl-2">
+        Press <span class="font-medium" style="color: var(--fg);">Enter</span> to open this URL directly.
+      </p>
+    </section>
+
+    <!-- Category Filters & View Controls -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
+      <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
+        <button
+          id="reorderModeBtn"
+          type="button"
+          class="yy-btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+          title="Toggle move buttons for reordering"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+          <span id="reorderModeLabel">Reorder</span>
+        </button>
+
+        <button
+          id="resetDefaultsBtn"
+          type="button"
+          class="yy-btn-ghost inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+          title="Reset sample apps"
+        >
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Top Dock: Most Visited / Favorites -->
+    <section id="favoritesSection" class="mb-10">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-widest text-muted">
+            Most Visited &amp; Pinned
+          </h2>
+          <span id="favCountBadge" class="text-[11px] text-muted px-2 py-0.5 rounded-full border border-theme">0</span>
+        </div>
+        <span class="text-[11px] text-muted hidden sm:inline">
+          Auto-ranked by visits &amp; stars
+        </span>
+      </div>
+      <div id="favoritesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- All Apps Grid -->
+    <section>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <h2 id="allAppsTitle" class="text-xs font-semibold uppercase tracking-widest text-muted">
+            All Apps
+          </h2>
+          <span id="allCountBadge" class="text-[11px] text-muted px-2 py-0.5 rounded-full border border-theme">0</span>
+        </div>
+        <span id="dragHint" class="text-[11px] text-muted hidden sm:inline">
+          Drag cards to reorder
+        </span>
+      </div>
+
+      <div id="appsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden py-16 text-center rounded-3xl yy-subtle">
+        <div class="w-12 h-12 mx-auto mb-4 rounded-full border border-theme flex items-center justify-center">
+          <svg class="w-6 h-6 text-muted" viewBox="0 0 100 100" fill="none">
+            <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-width="5"/>
+            <path d="M50 4 A46 46 0 0 1 50 96 A23 23 0 0 1 50 50 A23 23 0 0 0 50 4 Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <p class="text-sm font-medium mb-1">No apps found</p>
+        <p class="text-xs text-muted mb-5">Try another search or add a new favorite tool.</p>
+        <button
+          id="emptyAddBtn"
+          type="button"
+          class="yy-btn-primary px-4 py-2 rounded-full text-xs font-medium cursor-pointer"
+        >
+          + Add your first app
+        </button>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-14 pt-6 border-t border-theme flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+      <p>
+        YinYang Hub · Stored locally in your browser ·
+        <span class="font-medium transition-colors duration-200 hover:opacity-100 opacity-85" style="color: var(--fg);">Built by EgoDev</span>
+      </p>
+      <p id="totalVisitsLabel">0 total visits</p>
+    </footer>
+  </div>
+
+  <!-- Add / Edit App Modal -->
+  <div id="appModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" style="background-color: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);">
+    <div class="modal-panel yy-surface w-full max-w-md rounded-3xl p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="modalTitle" class="text-lg font-semibold tracking-tight">Add App</h3>
+        <button id="closeModalBtn" type="button" class="w-8 h-8 rounded-full yy-btn-ghost flex items-center justify-center cursor-pointer" aria-label="Close modal">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="appForm" class="space-y-4">
+        <input type="hidden" id="editAppId" />
+
+        <div>
+          <label for="appName" class="block text-xs font-medium text-muted mb-1.5">Name *</label>
+          <input
+            id="appName"
+            type="text"
+            required
+            maxlength="40"
+            placeholder="e.g. GitHub, Notion, Figma"
+            class="yy-subtle w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500"
+            style="color: var(--fg);"
+          />
+        </div>
+
+        <div>
+          <label for="appUrl" class="block text-xs font-medium text-muted mb-1.5">URL *</label>
+          <input
+            id="appUrl"
+            type="text"
+            required
+            placeholder="https://example.com"
+            class="yy-subtle w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500"
+            style="color: var(--fg);"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="appCategory" class="block text-xs font-medium text-muted mb-1.5">Category</label>
+            <input
+              id="appCategory"
+              type="text"
+              list="categorySuggestions"
+              maxlength="20"
+              placeholder="Tools, Work, Social"
+              class="yy-subtle w-full px-3.5 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500"
+              style="color: var(--fg);"
+            />
+            <datalist id="categorySuggestions">
+              <option value="Tools"></option>
+              <option value="Work"></option>
+              <option value="Social"></option>
+              <option value="Media"></option>
+              <option value="Dev"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label for="appIconType" class="block text-xs font-medium text-muted mb-1.5">Icon Style</label>
+            <select
+              id="appIconType"
+              class="yy-subtle w-full px-3 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-1 focus:ring-neutral-500 cursor-pointer"
+              style="color: var(--fg);"
+            >
+              <option value="auto">Auto Favicon</option>
+              <option value="emoji">Emoji / Symbol</option>
+              <option value="letter">Monogram Letter</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="emojiInputWrap" class="hidden">
+          <label for="appEmoji" class="block text-xs font-medium text-muted mb-1.5">Choose Emoji or Symbol</label>
+          <div class="flex items-center gap-2">
+            <input
+              id="appEmoji"
+              type="text"
+              maxlength="4"
+              placeholder="☯"
+              class="yy-subtle w-20 text-center px-3 py-2 rounded-xl text-base focus:outline-none focus:ring-1 focus:ring-neutral-500"
+              style="color: var(--fg);"
+            />
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="emoji-pick yy-btn-ghost w-8 h-8 rounded-lg text-sm cursor-pointer">☯</button>
+              <button type="button" class="emoji-pick yy-btn-ghost w-8 h-8 rounded-lg text-sm cursor-pointer">⚡</button>
+              <button type="button" class="emoji-pick yy-btn-ghost w-8 h-8 rounded-lg text-sm cursor-pointer">⌘</button>
+              <button type="button" class="emoji-pick yy-btn-ghost w-8 h-8 rounded-lg text-sm cursor-pointer">✦</button>
+              <button type="button" class="emoji-pick yy-btn-ghost w-8 h-8 rounded-lg text-sm cursor-pointer">◎</button>
+              <button type="button" class="emoji-pick yy-btn-ghost w-8 h-8 rounded-lg text-sm cursor-pointer">▣</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+          <input id="appPinned" type="checkbox" class="w-4 h-4 rounded accent-neutral-900 dark:accent-white" />
+          <span class="text-sm">Pin to Favorites dock</span>
+        </label>
+
+        <!-- Optional Shadow Color Customization -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="appShadowColor" class="block text-xs font-medium text-muted">Shadow Color</label>
+            <button
+              id="resetShadowColorBtn"
+              type="button"
+              class="text-[11px] text-muted hover:opacity-80 underline cursor-pointer"
+            >
+              Auto
+            </button>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <input
+              id="appShadowColor"
+              type="color"
+              value="#000000"
+              class="w-10 h-9 p-0.5 rounded-xl border border-theme cursor-pointer bg-transparent shrink-0"
+              title="Pick custom shadow color"
+            />
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-swatch="#000000" title="Black" class="shadow-swatch w-6 h-6 rounded-full border border-theme cursor-pointer hover:scale-110 transition-transform" style="background-color: #000000;"></button>
+              <button type="button" data-swatch="#cc0000" title="YouTube Red" class="shadow-swatch w-6 h-6 rounded-full border border-theme cursor-pointer hover:scale-110 transition-transform" style="background-color: #cc0000;"></button>
+              <button type="button" data-swatch="#4285f4" title="Google Blue" class="shadow-swatch w-6 h-6 rounded-full border border-theme cursor-pointer hover:scale-110 transition-transform" style="background-color: #4285f4;"></button>
+              <button type="button" data-swatch="#1db954" title="Spotify Green" class="shadow-swatch w-6 h-6 rounded-full border border-theme cursor-pointer hover:scale-110 transition-transform" style="background-color: #1db954;"></button>
+              <button type="button" data-swatch="#f24e1e" title="Figma Orange" class="shadow-swatch w-6 h-6 rounded-full border border-theme cursor-pointer hover:scale-110 transition-transform" style="background-color: #f24e1e;"></button>
+              <button type="button" data-swatch="#5865f2" title="Discord Indigo" class="shadow-swatch w-6 h-6 rounded-full border border-theme cursor-pointer hover:scale-110 transition-transform" style="background-color: #5865f2;"></button>
+              <button type="button" data-swatch="#e1306c" title="Instagram Pink" class="shadow-swatch w-6 h-6 rounded-full border border-theme cursor-pointer hover:scale-110 transition-transform" style="background-color: #e1306c;"></button>
+            </div>
+            <span id="shadowColorHint" class="text-[11px] text-muted ml-auto">Auto</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-theme">
+          <button
+            id="cancelModalBtn"
+            type="button"
+            class="yy-btn-ghost px-4 py-2.5 rounded-full text-sm font-medium cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="yy-btn-primary px-5 py-2.5 rounded-full text-sm font-medium cursor-pointer"
+          >
+            Save App
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (No alert/confirm used) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop" style="background-color: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px);">
+    <div class="modal-panel yy-surface w-full max-w-sm rounded-3xl p-6 shadow-2xl" role="dialog" aria-modal="true">
+      <h3 id="confirmTitle" class="text-base font-semibold mb-2">Are you sure?</h3>
+      <p id="confirmMessage" class="text-sm text-muted mb-6">This action cannot be undone.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="yy-btn-ghost px-4 py-2 rounded-full text-sm font-medium cursor-pointer">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="yy-btn-primary px-4 py-2 rounded-full text-sm font-medium cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full text-xs font-medium shadow-lg toast-anim" style="background-color: var(--accent); color: var(--accent-fg);"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'yinyang_hub_apps_v1';
+      const THEME_KEY = 'yinyang_hub_theme_v1';
+
+      // Tasteful pre-populated sample apps
+      const DEFAULT_APPS = [
+        {
+          id: 'app-github',
+          name: 'GitHub',
+          url: 'https://github.com',
+          category: 'Dev',
+          iconType: 'auto',
+          emoji: '⌘',
+          pinned: true,
+          visits: 14,
+          order: 0,
+          shadowColor: '#24292e',
+        },
+        {
+          id: 'app-notion',
+          name: 'Notion',
+          url: 'https://www.notion.so',
+          category: 'Work',
+          iconType: 'auto',
+          emoji: '▣',
+          pinned: true,
+          visits: 11,
+          order: 1,
+          shadowColor: '#000000',
+        },
+        {
+          id: 'app-calendar',
+          name: 'Calendar',
+          url: 'https://calendar.google.com',
+          category: 'Work',
+          iconType: 'auto',
+          emoji: '◎',
+          pinned: false,
+          visits: 9,
+          order: 2,
+          shadowColor: '#4285f4',
+        },
+        {
+          id: 'app-gmail',
+          name: 'Gmail',
+          url: 'https://mail.google.com',
+          category: 'Social',
+          iconType: 'auto',
+          emoji: '✉',
+          pinned: true,
+          visits: 18,
+          order: 3,
+          shadowColor: '#4285f4',
+        },
+        {
+          id: 'app-youtube',
+          name: 'YouTube',
+          url: 'https://www.youtube.com',
+          category: 'Media',
+          iconType: 'auto',
+          emoji: '▶',
+          pinned: false,
+          visits: 12,
+          order: 4,
+          shadowColor: '#cc0000',
+        },
+        {
+          id: 'app-figma',
+          name: 'Figma',
+          url: 'https://www.figma.com',
+          category: 'Tools',
+          iconType: 'auto',
+          emoji: '✦',
+          pinned: false,
+          visits: 6,
+          order: 5,
+          shadowColor: '#f24e1e',
+        },
+      ];
+
+      // Known brand shadow colors by domain/name keyword
+      const BRAND_SHADOW_COLORS = [
+        { match: ['youtube', 'youtu.be'], color: '#cc0000' },
+        { match: ['notion'], color: '#000000' },
+        { match: ['spotify'], color: '#1db954' },
+        { match: ['figma'], color: '#f24e1e' },
+        { match: ['github'], color: '#24292e' },
+        { match: ['slack'], color: '#4a154b' },
+        { match: ['discord'], color: '#5865f2' },
+        { match: ['twitter', 'x.com'], color: '#000000' },
+        { match: ['instagram'], color: '#e1306c' },
+        { match: ['google', 'gmail', 'drive.google', 'calendar.google', 'docs.google'], color: '#4285f4' },
+        { match: ['reddit'], color: '#ff4500' },
+        { match: ['netflix'], color: '#e50914' },
+        { match: ['twitch'], color: '#9146ff' },
+        { match: ['linkedin'], color: '#0a66c2' },
+        { match: ['whatsapp'], color: '#25d366' },
+        { match: ['telegram', 't.me'], color: '#0088cc' },
+        { match: ['chatgpt', 'openai'], color: '#10a37f' },
+      ];
+
+      // App State
+      let apps = [];
+      let activeCategory = 'All';
+      let searchQuery = '';
+      let reorderMode = false;
+      let draggedId = null;
+      let confirmCallback = null;
+      let toastTimer = null;
+      let customShadowPicked = false;
+      const modalTitle = document.getElementById('modalTitle');
+      const editAppId = document.getElementById('editAppId');
+      const appName = document.getElementById('appName');
+      const appUrl = document.getElementById('appUrl');
+      const appCategory = document.getElementById('appCategory');
+      const appIconType = document.getElementById('appIconType');
+      const emojiInputWrap = document.getElementById('emojiInputWrap');
+      const appEmoji = document.getElementById('appEmoji');
+      const appPinned = document.getElementById('appPinned');
+      const appShadowColor = document.getElementById('appShadowColor');
+      const resetShadowColorBtn = document.getElementById('resetShadowColorBtn');
+      const shadowColorHint = document.getElementById('shadowColorHint');
+
+      // Confirm Modal
+      const confirmModal = document.getElementById('confirmModal');
+      const confirmTitle = document.getElementById('confirmTitle');
+      const confirmMessage = document.getElementById('confirmMessage');
+      const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+      const confirmOkBtn = document.getElementById('confirmOkBtn');
+
+      const toast = document.getElementById('toast');
+
+      // Helpers
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2200);
+      }
+
+      function normalizeUrl(raw) {
+        let u = raw.trim();
+        if (!u) return '';
+        if (!/^https?:\/\//i.test(u)) {
+          u = 'https://' + u;
+        }
+        return u;
+      }
+
+      function looksLikeUrl(str) {
+        const s = str.trim();
+        return /^(https?:\/\/)?[a-zA-Z0-9-]+(\.[a-zA-Z]{2,})+/.test(s) && !s.includes(' ');
+      }
+
+      function getHostname(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./, '');
+        } catch {
+          return url;
+        }
+      }
+
+      function getFaviconUrl(url) {
+        try {
+          const domain = new URL(url).hostname;
+          return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+        } catch {
+          return '';
+        }
+      }
+
+      function detectShadowColor(app) {
+        const hay = `${app.url || ''} ${app.name || ''}`.toLowerCase();
+        for (const entry of BRAND_SHADOW_COLORS) {
+          if (entry.match.some(k => hay.includes(k))) {
+            return entry.color;
+          }
+        }
+        return '#000000';
+      }
+
+      function getAppShadowColor(app) {
+        const raw = (app.shadowColor && /^#[0-9a-f]{6}$/i.test(app.shadowColor))
+          ? app.shadowColor
+          : detectShadowColor(app);
+        const isYin = document.documentElement.classList.contains('yin');
+        // Keep deep black shadows crisp in Yin (dark) mode
+        if (isYin && raw.toLowerCase() === '#000000') {
+          return '#000000';
+        }
+        return raw;
+      }
+
+      function attachReactiveShadow(card, app) {
+        const updateFromPoint = (clientX, clientY, isPressing) => {
+          const rect = card.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const relX = (clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+          const relY = (clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+          const clampX = Math.max(-1, Math.min(1, relX));
+          const clampY = Math.max(-1, Math.min(1, relY));
+
+          // Shift shadow up to ±22px horizontally and ±8px..20px vertically
+          const maxX = isPressing ? 10 : 22;
+          const maxY = isPressing ? 6 : 16;
+          const offsetX = (clampX * maxX).toFixed(1);
+          const offsetY = (clampY * maxY + (isPressing ? 3 : 8)).toFixed(1);
+
+          card.style.setProperty('--shadow-x', `${offsetX}px`);
+          card.style.setProperty('--shadow-y', `${offsetY}px`);
+          card.style.setProperty('--shadow-blur', isPressing ? '10px' : '20px');
+          card.style.setProperty('--shadow-color', getAppShadowColor(app));
+          card.classList.add('shadow-active');
+        };
+
+        const clearShadow = () => {
+          card.classList.remove('shadow-active', 'shadow-pressing');
+          card.style.setProperty('--shadow-x', '0px');
+          card.style.setProperty('--shadow-y', '0px');
+          card.style.setProperty('--shadow-blur', '20px');
+        };
+
+        card.addEventListener('pointermove', e => {
+          if (e.pointerType === 'touch') return;
+          updateFromPoint(e.clientX, e.clientY, card.classList.contains('shadow-pressing'));
+        });
+
+        card.addEventListener('pointerdown', e => {
+          card.classList.add('shadow-pressing');
+          updateFromPoint(e.clientX, e.clientY, true);
+        });
+
+        card.addEventListener('pointerup', e => {
+          card.classList.remove('shadow-pressing');
+          if (e.pointerType === 'touch') {
+            setTimeout(clearShadow, 140);
+          } else {
+            updateFromPoint(e.clientX, e.clientY, false);
+          }
+        });
+
+        card.addEventListener('pointerleave', clearShadow);
+        card.addEventListener('pointercancel', clearShadow);
+
+        // Touch move support for tactile sliding over app boxes
+        card.addEventListener('touchmove', e => {
+          const t = e.touches && e.touches[0];
+          if (t) updateFromPoint(t.clientX, t.clientY, true);
+        }, { passive: true });
+        card.addEventListener('touchend', () => {
+          setTimeout(clearShadow, 140);
+        }, { passive: true });
+        card.addEventListener('touchcancel', clearShadow, { passive: true });
+      }
+
+      function saveApps() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(apps));
+        } catch (err) {
+          console.error('Failed to save apps:', err);
+        }
+      }
+
+      function loadApps() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              apps = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load apps:', err);
+        }
+        apps = DEFAULT_APPS.map(a => ({ ...a }));
+        saveApps();
+      }
+
+      function applyTheme(mode) {
+        const html = document.documentElement;
+        if (mode === 'yin') {
+          html.classList.add('yin');
+          polarityLabel.textContent = 'Yin Mode · Dark';
+        } else {
+          html.classList.remove('yin');
+          polarityLabel.textContent = 'Yang Mode · Light';
+        }
+        try {
+          localStorage.setItem(THEME_KEY, mode);
+        } catch (err) {
+          console.error('Failed to save theme:', err);
+        }
+      }
+
+      function loadTheme() {
+        try {
+          const saved = localStorage.getItem(THEME_KEY);
+          if (saved === 'yin' || saved === 'yang') {
+            applyTheme(saved);
+            return;
+          }
+        } catch (err) {}
+        // Respect system preference on first visit
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'yin' : 'yang');
+      }
+
+      function createIconElement(app, sizeClass = 'w-6 h-6') {
+        const wrap = document.createElement('div');
+        wrap.className = 'w-11 h-11 rounded-2xl yy-subtle flex items-center justify-center shrink-0 overflow-hidden select-none';
+
+        if (app.iconType === 'emoji' && app.emoji) {
+          const span = document.createElement('span');
+          span.className = 'text-xl leading-none';
+          span.textContent = app.emoji;
+          wrap.appendChild(span);
+        } else if (app.iconType === 'letter') {
+          const span = document.createElement('span');
+          span.className = 'text-base font-semibold uppercase';
+          span.textContent = (app.name || '?').charAt(0);
+          wrap.appendChild(span);
+        } else {
+          const img = document.createElement('img');
+          img.src = getFaviconUrl(app.url);
+          img.alt = '';
+          img.className = `${sizeClass} object-contain favicon-mono`;
+          img.loading = 'lazy';
+          img.onerror = function () {
+            wrap.innerHTML = '';
+            const fallback = document.createElement('span');
+            fallback.className = 'text-base font-semibold uppercase';
+            fallback.textContent = (app.name || '?').charAt(0);
+            wrap.appendChild(fallback);
+          };
+          wrap.appendChild(img);
+        }
+        return wrap;
+      }
+
+      function openApp(app) {
+        app.visits = (app.visits || 0) + 1;
+        saveApps();
+        render();
+        window.open(app.url, '_blank', 'noopener,noreferrer');
+      }
+
+      function togglePin(id) {
+        const target = apps.find(a => a.id === id);
+        if (!target) return;
+        target.pinned = !target.pinned;
+        saveApps();
+        render();
+        showToast(target.pinned ? `Pinned ${target.name}` : `Unpinned ${target.name}`);
+      }
+
+      function moveApp(id, direction) {
+        const sorted = [...apps].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const idx = sorted.findIndex(a => a.id === id);
+        const newIdx = idx + direction;
+        if (idx === -1 || newIdx < 0 || newIdx >= sorted.length) return;
+        const temp = sorted[idx];
+        sorted[idx] = sorted[newIdx];
+        sorted[newIdx] = temp;
+        sorted.forEach((a, i) => { a.order = i; });
+        apps = sorted;
+        saveApps();
+        render();
+      }
+
+      function openConfirm(title, message, onOk) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+        confirmCallback = onOk;
+        confirmModal.classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        confirmCallback = null;
+      }
+
+      function openAddModal() {
+        modalTitle.textContent = 'Add App';
+        editAppId.value = '';
+        appName.value = '';
+        appUrl.value = '';
+        appCategory.value = '';
+        appIconType.value = 'auto';
+        appEmoji.value = '☯';
+        appPinned.checked = false;
+        customShadowPicked = false;
+        appShadowColor.value = '#000000';
+        shadowColorHint.textContent = 'Auto';
+        emojiInputWrap.classList.add('hidden');
+        appModal.classList.remove('hidden');
+        setTimeout(() => appName.focus(), 60);
+      }
+
+      function openEditModal(app) {
+        modalTitle.textContent = 'Edit App';
+        editAppId.value = app.id;
+        appName.value = app.name;
+        appUrl.value = app.url;
+        appCategory.value = app.category || '';
+        appIconType.value = app.iconType || 'auto';
+        appEmoji.value = app.emoji || '☯';
+        appPinned.checked = !!app.pinned;
+        if (app.shadowColor) {
+          customShadowPicked = true;
+          appShadowColor.value = app.shadowColor;
+          shadowColorHint.textContent = app.shadowColor.toUpperCase();
+        } else {
+          customShadowPicked = false;
+          const autoCol = detectShadowColor(app);
+          appShadowColor.value = autoCol;
+          shadowColorHint.textContent = 'Auto';
+        }
+        emojiInputWrap.classList.toggle('hidden', appIconType.value !== 'emoji');
+        appModal.classList.remove('hidden');
+        setTimeout(() => appName.focus(), 60);
+      }
+
+      function closeModal() {
+        appModal.classList.add('hidden');
+      }
+
+      // Render Functions
+      function getCategories() {
+        const set = new Set();
+        apps.forEach(a => {
+          if (a.category && a.category.trim()) {
+            set.add(a.category.trim());
+          }
+        });
+        return ['All', 'Favorites', ...Array.from(set).sort()];
+      }
+
+      function renderCategories() {
+        const cats = getCategories();
+        if (!cats.includes(activeCategory)) {
+          activeCategory = 'All';
+        }
+        categoryFilters.innerHTML = '';
+        cats.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = cat;
+          btn.className = `yy-chip px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap cursor-pointer ${cat === activeCategory ? 'active' : ''}`;
+          btn.addEventListener('click', () => {
+            activeCategory = cat;
+            render();
+          });
+          categoryFilters.appendChild(btn);
+        });
+      }
+
+      function renderFavorites() {
+        const showDock = !searchQuery.trim() && activeCategory === 'All' && apps.length > 0;
+        favoritesSection.classList.toggle('hidden', !showDock);
+        if (!showDock) return;
+
+        // Pinned first, then sorted by visits desc
+        const ranked = [...apps]
+          .sort((a, b) => {
+            if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+            return (b.visits || 0) - (a.visits || 0);
+          })
+          .slice(0, 5);
+
+        favCountBadge.textContent = ranked.length;
+        favoritesGrid.innerHTML = '';
+
+        ranked.forEach(app => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'app-card yy-surface rounded-2xl p-3.5 flex flex-col items-center text-center gap-2.5 cursor-pointer group focus:outline-none focus:ring-1 focus:ring-neutral-500';
+          attachReactiveShadow(card, app);
+          card.addEventListener('click', () => openApp(app));
+
+          const topRow = document.createElement('div');
+          topRow.className = 'relative';
+          topRow.appendChild(createIconElement(app));
+
+          if (app.pinned) {
+            const dot = document.createElement('span');
+            dot.title = 'Pinned Favorite';
+            dot.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center text-[9px]';
+            dot.style.backgroundColor = 'var(--accent)';
+            dot.style.color = 'var(--accent-fg)';
+            dot.textContent = '★';
+            topRow.appendChild(dot);
+          }
+
+          const nameEl = document.createElement('div');
+          nameEl.className = 'text-xs font-medium truncate w-full';
+          nameEl.textContent = app.name;
+
+          const visitsEl = document.createElement('div');
+          visitsEl.className = 'text-[10px] text-muted -mt-1.5';
+          visitsEl.textContent = `${app.visits || 0} visit${(app.visits || 0) === 1 ? '' : 's'}`;
+
+          card.appendChild(topRow);
+          card.appendChild(nameEl);
+          card.appendChild(visitsEl);
+          favoritesGrid.appendChild(card);
+        });
+      }
+
+      function renderApps() {
+        const q = searchQuery.trim().toLowerCase();
+        let filtered = [...apps].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+        if (activeCategory === 'Favorites') {
+          filtered = filtered.filter(a => a.pinned);
+        } else if (activeCategory !== 'All') {
+          filtered = filtered.filter(a => (a.category || '').trim() === activeCategory);
+        }
+
+        if (q) {
+          filtered = filtered.filter(a =>
+            a.name.toLowerCase().includes(q) ||
+            a.url.toLowerCase().includes(q) ||
+            (a.category || '').toLowerCase().includes(q)
+          );
+        }
+
+        allAppsTitle.textContent = activeCategory === 'All' ? 'All Apps' : activeCategory;
+        allCountBadge.textContent = filtered.length;
+        appsGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        filtered.forEach(app => {
+          const card = document.createElement('div');
+          card.className = 'app-card yy-surface rounded-2xl p-4 flex flex-col justify-between gap-3 group relative';
+          card.setAttribute('draggable', !q && activeCategory === 'All' ? 'true' : 'false');
+          card.dataset.id = app.id;
+          attachReactiveShadow(card, app);
+
+          // Drag & Drop Events
+          card.addEventListener('dragstart', e => {
+            if (q || activeCategory !== 'All') return;
+            draggedId = app.id;
+            card.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          card.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            document.querySelectorAll('.app-card.drag-over').forEach(el => el.classList.remove('drag-over'));
+            draggedId = null;
+          });
+          card.addEventListener('dragover', e => {
+            if (!draggedId || draggedId === app.id) return;
+            e.preventDefault();
+            card.classList.add('drag-over');
+          });
+          card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over');
+          });
+          card.addEventListener('drop', e => {
+            e.preventDefault();
+            card.classList.remove('drag-over');
+            if (!draggedId || draggedId === app.id) return;
+
+            const sorted = [...apps].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            const fromIdx = sorted.findIndex(a => a.id === draggedId);
+            const toIdx = sorted.findIndex(a => a.id === app.id);
+            if (fromIdx === -1 || toIdx === -1) return;
+
+            const [moved] = sorted.splice(fromIdx, 1);
+            sorted.splice(toIdx, 0, moved);
+            sorted.forEach((a, i) => { a.order = i; });
+            apps = sorted;
+            saveApps();
+            render();
+          });
+
+          // Clickable body
+          const mainBtn = document.createElement('button');
+          mainBtn.type = 'button';
+          mainBtn.className = 'flex items-start gap-3 text-left w-full cursor-pointer focus:outline-none';
+          mainBtn.addEventListener('click', () => openApp(app));
+
+          mainBtn.appendChild(createIconElement(app));
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1 pt-0.5';
+
+          const title = document.createElement('div');
+          title.className = 'text-sm font-semibold truncate';
+          title.textContent = app.name;
+
+          const host = document.createElement('div');
+          host.className = 'text-xs text-muted truncate mt-0.5';
+          host.textContent = getHostname(app.url);
+
+          info.appendChild(title);
+          info.appendChild(host);
+          mainBtn.appendChild(info);
+
+          // Bottom metadata & actions
+          const bottom = document.createElement('div');
+          bottom.className = 'flex items-center justify-between pt-2 border-t border-theme gap-2';
+
+          const meta = document.createElement('div');
+          meta.className = 'flex items-center gap-1.5 min-w-0';
+
+          if (app.category) {
+            const tag = document.createElement('span');
+            tag.className = 'text-[10px] font-medium px-2 py-0.5 rounded-full yy-subtle truncate';
+            tag.textContent = app.category;
+            meta.appendChild(tag);
+          }
+
+          const visits = document.createElement('span');
+          visits.className = 'text-[10px] text-muted whitespace-nowrap';
+          visits.textContent = `${app.visits || 0}×`;
+          meta.appendChild(visits);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-0.5 shrink-0';
+
+          if (reorderMode) {
+            const leftBtn = document.createElement('button');
+            leftBtn.type = 'button';
+            leftBtn.title = 'Move Left';
+            leftBtn.className = 'w-7 h-7 rounded-lg yy-btn-ghost flex items-center justify-center text-xs cursor-pointer';
+            leftBtn.textContent = '←';
+            leftBtn.addEventListener('click', e => {
+              e.stopPropagation();
+              moveApp(app.id, -1);
+            });
+
+            const rightBtn = document.createElement('button');
+            rightBtn.type = 'button';
+            rightBtn.title = 'Move Right';
+            rightBtn.className = 'w-7 h-7 rounded-lg yy-btn-ghost flex items-center justify-center text-xs cursor-pointer';
+            rightBtn.textContent = '→';
+            rightBtn.addEventListener('click', e => {
+              e.stopPropagation();
+              moveApp(app.id, 1);
+            });
+
+            actions.appendChild(leftBtn);
+            actions.appendChild(rightBtn);
+          } else {
+            // Pin button
+            const pinBtn = document.createElement('button');
+            pinBtn.type = 'button';
+            pinBtn.title = app.pinned ? 'Unpin favorite' : 'Pin to favorites';
+            pinBtn.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs cursor-pointer hover:opacity-80 transition-opacity';
+            pinBtn.style.color = app.pinned ? 'var(--fg)' : 'var(--fg-muted)';
+            pinBtn.textContent = app.pinned ? '★' : '☆';
+            pinBtn.addEventListener('click', e => {
+              e.stopPropagation();
+              togglePin(app.id);
+            });
+
+            // Edit button
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.title = 'Edit app';
+            editBtn.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:opacity-100 opacity-75 cursor-pointer';
+            editBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`;
+            editBtn.addEventListener('click', e => {
+              e.stopPropagation();
+              openEditModal(app);
+            });
+
+            // Delete button
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = 'Delete app';
+            delBtn.className = 'w-7 h-7 rounded-lg flex items-center justify-center text-muted hover:opacity-100 opacity-75 cursor-pointer';
+            delBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`;
+            delBtn.addEventListener('click', e => {
+              e.stopPropagation();
+              openConfirm(
+                `Remove ${app.name}?`,
+                'This will delete the shortcut and its visit history from YinYang Hub.',
+                () => {
+                  apps = apps.filter(a => a.id !== app.id);
+                  saveApps();
+                  render();
+                  showToast(`Removed ${app.name}`);
+                }
+              );
+            });
+
+            actions.appendChild(pinBtn);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+          }
+
+          bottom.appendChild(meta);
+          bottom.appendChild(actions);
+
+          card.appendChild(mainBtn);
+          card.appendChild(bottom);
+          appsGrid.appendChild(card);
+        });
+      }
+
+      function renderFooter() {
+        const total = apps.reduce((sum, a) => sum + (a.visits || 0), 0);
+        totalVisitsLabel.textContent = `${total} total visit${total === 1 ? '' : 's'} · ${apps.length} app${apps.length === 1 ? '' : 's'}`;
+      }
+
+      function render() {
+        renderCategories();
+        renderFavorites();
+        renderApps();
+        renderFooter();
+      }
+
+      // Event Listeners
+      themeToggle.addEventListener('click', () => {
+        const isYin = document.documentElement.classList.contains('yin');
+        applyTheme(isYin ? 'yang' : 'yin');
+      });
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        urlJumpHint.classList.toggle('hidden', !looksLikeUrl(searchQuery));
+        render();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        searchQuery = '';
+        clearSearchBtn.classList.add('hidden');
+        urlJumpHint.classList.add('hidden');
+        searchInput.focus();
+        render();
+      });
+
+      searchForm.addEventListener('submit', e => {
+        e.preventDefault();
+        if (looksLikeUrl(searchQuery)) {
+          window.open(normalizeUrl(searchQuery), '_blank', 'noopener,noreferrer');
+          searchInput.value = '';
+          searchQuery = '';
+          clearSearchBtn.classList.add('hidden');
+          urlJumpHint.classList.add('hidden');
+          render();
+        }
+      });
+
+      // "/" keyboard shortcut to focus search
+      window.addEventListener('keydown', e => {
+        if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          searchInput.focus();
+        } else if (e.key === 'Escape') {
+          if (!appModal.classList.contains('hidden')) closeModal();
+          if (!confirmModal.classList.contains('hidden')) closeConfirm();
+        }
+      });
+
+      reorderModeBtn.addEventListener('click', () => {
+        reorderMode = !reorderMode;
+        reorderModeLabel.textContent = reorderMode ? 'Done' : 'Reorder';
+        reorderModeBtn.classList.toggle('yy-btn-primary', reorderMode);
+        reorderModeBtn.classList.toggle('yy-btn-ghost', !reorderMode);
+        renderApps();
+      });
+
+      resetDefaultsBtn.addEventListener('click', () => {
+        openConfirm(
+          'Reset to defaults?',
+          'This restores the sample apps (GitHub, Notion, Calendar, Gmail, YouTube, Figma) and replaces your current list.',
+          () => {
+            apps = DEFAULT_APPS.map(a => ({ ...a }));
+            activeCategory = 'All';
+            saveApps();
+            render();
+            showToast('Sample apps restored');
+          }
+        );
+      });
+
+      openAddModalBtn.addEventListener('click', openAddModal);
+      emptyAddBtn.addEventListener('click', openAddModal);
+      closeModalBtn.addEventListener('click', closeModal);
+      cancelModalBtn.addEventListener('click', closeModal);
+      appModal.addEventListener('click', e => {
+        if (e.target === appModal) closeModal();
+      });
+
+      appIconType.addEventListener('change', () => {
+        emojiInputWrap.classList.toggle('hidden', appIconType.value !== 'emoji');
+      });
+
+      document.querySelectorAll('.emoji-pick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appEmoji.value = btn.textContent;
+        });
+      });
+
+      appShadowColor.addEventListener('input', () => {
+        customShadowPicked = true;
+        shadowColorHint.textContent = appShadowColor.value.toUpperCase();
+      });
+
+      document.querySelectorAll('.shadow-swatch').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const hex = btn.getAttribute('data-swatch');
+          if (!hex) return;
+          customShadowPicked = true;
+          appShadowColor.value = hex;
+          shadowColorHint.textContent = hex.toUpperCase();
+        });
+      });
+
+      resetShadowColorBtn.addEventListener('click', () => {
+        customShadowPicked = false;
+        const autoCol = detectShadowColor({ name: appName.value, url: appUrl.value });
+        appShadowColor.value = autoCol;
+        shadowColorHint.textContent = 'Auto';
+      });
+
+      appForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = appName.value.trim();
+        const url = normalizeUrl(appUrl.value);
+        if (!name || !url) return;
+
+        const category = appCategory.value.trim();
+        const iconType = appIconType.value;
+        const emoji = appEmoji.value.trim() || '☯';
+        const pinned = appPinned.checked;
+        const shadowColor = customShadowPicked ? appShadowColor.value : null;
+        const id = editAppId.value;
+
+        if (id) {
+          const existing = apps.find(a => a.id === id);
+          if (existing) {
+            existing.name = name;
+            existing.url = url;
+            existing.category = category;
+            existing.iconType = iconType;
+            existing.emoji = emoji;
+            existing.pinned = pinned;
+            existing.shadowColor = shadowColor;
+          }
+          showToast(`Updated ${name}`);
+        } else {
+          const maxOrder = apps.reduce((m, a) => Math.max(m, a.order ?? 0), -1);
+          apps.push({
+            id: 'app-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+            name,
+            url,
+            category,
+            iconType,
+            emoji,
+            pinned,
+            shadowColor,
+            visits: 0,
+            order: maxOrder + 1,
+          });
+          showToast(`Added ${name}`);
+        }
+
+        saveApps();
+        closeModal();
+        render();
+      });
+
+      confirmCancelBtn.addEventListener('click', closeConfirm);
+      confirmOkBtn.addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirm();
+      });
+      confirmModal.addEventListener('click', e => {
+        if (e.target === confirmModal) closeConfirm();
+      });
+
+      // Initialize
+      loadTheme();
+      loadApps();
+      render();
+    })();
+  </script>
+</body>
+</html>
